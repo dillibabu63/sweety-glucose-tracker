@@ -90,3 +90,13 @@ export const readingsApi = {
 export const reportsApi = {
   get: (date) => apiRequest(`/reports${date ? `?date=${encodeURIComponent(date)}` : ''}`),
 };
+
+export const doctorApi = {
+  listPatients: () => apiRequest('/doctor/patients'),
+  assignPatient: (email) =>
+    apiRequest('/doctor/patients', { method: 'POST', body: JSON.stringify({ email }) }),
+  getPatientReports: (patientId, date) =>
+    apiRequest(
+      `/doctor/patients/${patientId}/reports${date ? `?date=${encodeURIComponent(date)}` : ''}`
+    ),
+};

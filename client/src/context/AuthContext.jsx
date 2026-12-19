@@ -53,8 +53,8 @@ export function AuthProvider({ children }) {
     return res.user;
   }
 
-  async function register(name, email, password) {
-    const res = await authApi.register({ name, email, password });
+  async function register(name, email, password, role = 'patient') {
+    const res = await authApi.register({ name, email, password, role });
     setAuthSession(res.token, res.user);
     setToken(res.token);
     setUser(res.user);

@@ -21,8 +21,8 @@ export function LoginPage() {
     setError('');
     setSubmitting(true);
     try {
-      await login(email.trim(), password);
-      navigate('/');
+      const loggedIn = await login(email.trim(), password);
+      navigate(loggedIn.role === 'doctor' ? '/doctor' : '/');
     } catch (err) {
       setError(err.message || 'Unable to log in. Please check your credentials.');
     } finally {
@@ -30,8 +30,8 @@ export function LoginPage() {
     }
   }
 
-  function fillDemoAccount() {
-    setEmail('demo@sweety.app');
+  function fillDemoAccount(demoEmail = 'demo@sweety.app') {
+    setEmail(demoEmail);
     setPassword('Password123!');
     setError('');
   }
@@ -97,16 +97,24 @@ export function LoginPage() {
           </button>
         </form>
 
-        <div className="mt-5 rounded-xl border border-teal-100 bg-teal-50/70 p-3.5 text-xs text-teal-900">
+        <div className="mt-5 space-y-2 rounded-xl border border-teal-100 bg-teal-50/70 p-3.5 text-xs text-teal-900">
+          <p className="font-semibold">Demo accounts (after running seed)</p>
           <div className="flex items-center justify-between gap-2">
-            <div>
-              <p className="font-semibold">Demo account (after running seed)</p>
-              <p className="mt-0.5 text-teal-700">demo@sweety.app / Password123!</p>
-            </div>
+            <span className="text-teal-700">Patient: demo@sweety.app / Password123!</span>
             <button
               type="button"
-              onClick={fillDemoAccount}
-              className="rounded-lg bg-white px-2.5 py-1.5 font-medium text-teal-700 ring-1 ring-teal-200 transition hover:bg-teal-100"
+              onClick={() => fillDemoAccount('demo@sweety.app')}
+              className="rounded-lg bg-white px-2.5 py-1 font-medium text-teal-700 ring-1 ring-teal-200 transition hover:bg-teal-100"
+            >
+              Fill
+            </button>
+          </div>
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-teal-700">Doctor: doctor@sweety.app / Password123!</span>
+            <button
+              type="button"
+              onClick={() => fillDemoAccount('doctor@sweety.app')}
+              className="rounded-lg bg-white px-2.5 py-1 font-medium text-teal-700 ring-1 ring-teal-200 transition hover:bg-teal-100"
             >
               Fill
             </button>

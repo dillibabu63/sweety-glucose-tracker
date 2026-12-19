@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { Activity, Droplets, ListOrdered, LogOut } from 'lucide-react';
+import { Activity, Droplets, ListOrdered, LogOut, Stethoscope } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export function Layout({ children }) {
@@ -38,21 +38,37 @@ export function Layout({ children }) {
             </NavLink>
 
             <nav className="flex items-center gap-1" aria-label="Primary">
-              <NavLink to="/" end className={navLinkClass}>
-                <Activity className="h-4 w-4" />
-                <span>Dashboard</span>
-              </NavLink>
-              <NavLink to="/readings" className={navLinkClass}>
-                <ListOrdered className="h-4 w-4" />
-                <span>History</span>
-              </NavLink>
+              {user?.role === 'doctor' ? (
+                <NavLink to="/doctor" className={navLinkClass}>
+                  <Stethoscope className="h-4 w-4" />
+                  <span>Patients</span>
+                </NavLink>
+              ) : (
+                <>
+                  <NavLink to="/" end className={navLinkClass}>
+                    <Activity className="h-4 w-4" />
+                    <span>Dashboard</span>
+                  </NavLink>
+                  <NavLink to="/readings" className={navLinkClass}>
+                    <ListOrdered className="h-4 w-4" />
+                    <span>History</span>
+                  </NavLink>
+                </>
+              )}
             </nav>
           </div>
 
           <div className="flex items-center gap-3">
             {user && (
               <div className="hidden text-right sm:block">
-                <p className="text-sm font-medium text-slate-800">{user.name}</p>
+                <p className="text-sm font-medium text-slate-800">
+                  {user.name}{' '}
+                  {user.role === 'doctor' && (
+                    <span className="ml-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold uppercase text-indigo-700 ring-1 ring-indigo-200">
+                      Doctor
+                    </span>
+                  )}
+                </p>
                 <p className="text-xs text-slate-500">{user.email}</p>
               </div>
             )}

@@ -2,11 +2,12 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout.jsx';
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
+import { DoctorPage } from './pages/DoctorPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { ReadingsPage } from './pages/ReadingsPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, allowedRole }) {
   const { user, loading } = useAuth();
 
   if (loading) {
@@ -21,13 +22,17 @@ function ProtectedRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
+  if (allowedRole && user.role !== allowedRole) {
+    return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
+  }
+
   return <Layout>{children}</Layout>;
 }
 
 function PublicOnlyRoute({ children }) {
   const { user, loading } = useAuth();
   if (loading) return null;
-  if (user) return <Navigate to="/" replace />;
+  if (user) return <Navigate to={user.role === 'doctor' ? '/doctor' : '/'} replace />;
   return children;
 }
 
@@ -54,7 +59,7 @@ export function App() {
         <Route
           path="/"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRole="patient">
               <DashboardPage />
             </ProtectedRoute>
           }
@@ -62,8 +67,16 @@ export function App() {
         <Route
           path="/readings"
           element={
-            <ProtectedRoute>
+            <ProtectedRoute allowedRole="patient">
               <ReadingsPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/doctor"
+          element={
+            <ProtectedRoute allowedRole="doctor">
+              <DoctorPage />
             </ProtectedRoute>
           }
         />

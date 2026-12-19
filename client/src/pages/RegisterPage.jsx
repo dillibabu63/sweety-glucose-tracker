@@ -9,6 +9,7 @@ export function RegisterPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('patient');
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
 
@@ -31,8 +32,8 @@ export function RegisterPage() {
     setErrors({});
     setSubmitting(true);
     try {
-      await register(name.trim(), email.trim(), password);
-      navigate('/');
+      const created = await register(name.trim(), email.trim(), password, role);
+      navigate(created.role === 'doctor' ? '/doctor' : '/');
     } catch (err) {
       setErrors({
         ...(err.details || {}),
@@ -115,6 +116,29 @@ export function RegisterPage() {
             {errors.password && (
               <p className="mt-1 text-xs font-medium text-rose-600">{errors.password}</p>
             )}
+          </div>
+
+          <div>
+            <span className="mb-1.5 block text-sm font-medium text-slate-700">Account type</span>
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { key: 'patient', label: 'Patient' },
+                { key: 'doctor', label: 'Doctor' },
+              ].map((option) => (
+                <button
+                  key={option.key}
+                  type="button"
+                  onClick={() => setRole(option.key)}
+                  className={`rounded-xl border px-3 py-2 text-sm font-medium transition ${
+                    role === option.key
+                      ? 'border-teal-600 bg-teal-50 text-teal-800'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  }`}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
           </div>
 
           <button
