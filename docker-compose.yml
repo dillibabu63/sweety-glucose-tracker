@@ -17,6 +17,18 @@ services:
       timeout: 5s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    container_name: sweety-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   server:
     build:
       context: ./server
@@ -25,17 +37,40 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       PORT: 5000
       NODE_ENV: production
       DATABASE_URL: postgres://sweety:sweety_password@postgres:5432/sweety_db
       DB_SSL: "false"
+      REDIS_URL: redis://redis:6379
+      REPORT_CACHE_TTL_SECONDS: 300
       JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production}
       JWT_EXPIRES_IN: 7d
       CLIENT_ORIGIN: http://localhost:5173
       APP_TIMEZONE: Asia/Kolkata
     ports:
       - "5000:5000"
+
+  worker:
+    build:
+      context: ./server
+    container_name: sweety-worker
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["node", "src/jobs/worker.js"]
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgres://sweety:sweety_password@postgres:5432/sweety_db
+      DB_SSL: "false"
+      REDIS_URL: redis://redis:6379
+      REMINDER_CRON: "0 20 * * *"
+      APP_TIMEZONE: Asia/Kolkata
 
   client:
     build:

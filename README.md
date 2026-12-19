@@ -26,9 +26,12 @@ Built with **Node.js + Express**, **PostgreSQL**, and **React (Vite + Tailwind C
 ### Bonus Features Included
 - **Pagination:** `GET /api/readings?page=1&limit=20` with optional `from`, `to`, `date`, and `slot` filters.
 - **Charts:** Interactive daily-average line chart built with **Recharts**, with a toggle between Month-to-date and Previous Month.
-- **Docker:** `docker-compose.yml` running PostgreSQL, the Express API, and the React app (served by Nginx).
+- **Docker:** `docker-compose.yml` running PostgreSQL, Redis, the Express API, the BullMQ reminder worker, and the React app (served by Nginx).
 - **Frontend Tests:** **React Testing Library** tests covering reading form validation, duplicate slot checks, and edit flows.
-- **Backend Tests:** **Vitest + Supertest** tests covering validation, date range math, auth, user isolation, pagination, and reports.
+- **Redis Caching:** Caches `/api/reports` (and doctor patient reports) in Redis with `X-Cache: HIT|MISS` headers and invalidates automatically on reading create/update/delete. Gracefully degrades to a no-op when `REDIS_URL` is omitted.
+- **BullMQ Background Job:** Scheduled daily reminder worker (`server/src/jobs/worker.js`) that logs patients with fewer than 4 readings on the current day.
+- **Doctor Role:** Doctor accounts can assign patients by email and view their Daily, Month-to-date, and Monthly reports (read-only) through the Doctor Portal (`/doctor`).
+- **Backend Tests:** **Vitest + Supertest** tests covering validation, date range math, auth, user isolation, pagination, reports, Redis cache invalidation, BullMQ reminder logic, and doctor RBAC.
 
 ---
 
@@ -98,9 +101,9 @@ npm run migrate
 npm run seed
 ```
 
-**Demo account created by `seed.js`:**
-- Email: `demo@sweety.app`
-- Password: `Password123!`
+**Demo accounts created by `seed.js`:**
+- **Patient:** `demo@sweety.app` / `Password123!`
+- **Doctor:** `doctor@sweety.app` / `Password123!` (already assigned to the demo patient)
 
 The seed script is idempotent and inserts realistic readings across the **entire previous month** and **current month up to today**, leaving 2 open slots on today so you can test adding readings immediately.
 
@@ -161,7 +164,20 @@ npm run test:client   # Vitest + React Testing Library (ReadingForm validation &
 | `POST` | `/api/readings` | Yes | Create a reading |
 | `PUT` | `/api/readings/:id` | Yes | Update a reading |
 | `DELETE` | `/api/readings/:id` | Yes | Delete a reading |
-| `GET` | `/api/reports?date=YYYY-MM-DD` | Yes | Daily, month-to-date, monthly stats + chart series |
+| `GET` | `/api/reports?date=YYYY-MM-DD` | Yes | Daily, month-to-date, monthly stats + chart series (Redis-cached) |
+| `GET` | `/api/doctor/patients` | Doctor | List patients assigned to the doctor |
+| `POST` | `/api/doctor/patients` | Doctor | Assign a patient by email |
+| `GET` | `/api/doctor/patients/:patientId/reports?date=YYYY-MM-DD` | Doctor | Read-only patient reports (assigned patients only) |
+
+### Running the BullMQ Reminder Worker (Optional)
+
+With Redis and PostgreSQL running and `REDIS_URL` set in `.env`:
+
+```bash
+npm run worker --prefix server
+# Run an immediate one-off reminder sweep as well:
+node server/src/jobs/worker.js --run-now
+```
 
 ---
 
