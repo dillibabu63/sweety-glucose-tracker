@@ -16,4 +16,7 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   appTimezone: process.env.APP_TIMEZONE || undefined,
+  redisUrl: process.env.REDIS_URL || '',
+  reportCacheTtlSeconds: Number(process.env.REPORT_CACHE_TTL_SECONDS) || 300,
+  reminderCron: process.env.REMINDER_CRON || '0 20 * * *',
 };
