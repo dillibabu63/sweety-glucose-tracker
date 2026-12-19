@@ -13,5 +13,9 @@
     "test:client": "npm test --prefix client",
     "test": "npm test --prefix server && npm test --prefix client",
     "build:client": "npm run build --prefix client"
+  },
+  "dependencies": {
+    "@neon/config": "^1.18.1",
+    "@neon/env": "^2.1.30"
   }
 }
