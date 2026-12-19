@@ -15,6 +15,7 @@ export const registerSchema = z.object({
     .string({ required_error: 'Please enter a password.' })
     .min(8, 'Password must be at least 8 characters.')
     .max(128, 'Password must be 128 characters or fewer.'),
+  role: z.enum(['patient', 'doctor']).optional().default('patient'),
 });
 
 export const loginSchema = z.object({

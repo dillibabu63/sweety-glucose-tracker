@@ -24,7 +24,11 @@ function parsePositiveInt(raw, fallback) {
   return parsed;
 }
 
-export function createReadingsRouter({ query, getToday = () => getTodayDateString(env.appTimezone) }) {
+export function createReadingsRouter({
+  query,
+  getToday = () => getTodayDateString(env.appTimezone),
+  reportCache = null,
+}) {
   const router = Router();
 
   router.use(requireAuth);
@@ -164,6 +168,8 @@ export function createReadingsRouter({ query, getToday = () => getTodayDateStrin
         [req.user.id, data.date, data.slot, data.value]
       );
 
+      if (reportCache) await reportCache.invalidateUser(req.user.id);
+
       return res.status(201).json({ data: serializeReading(inserted.rows[0]) });
     } catch (err) {
       if (err && err.code === '23505') {
@@ -223,6 +229,8 @@ export function createReadingsRouter({ query, getToday = () => getTodayDateStrin
         [data.date, data.slot, data.value, id, req.user.id]
       );
 
+      if (reportCache) await reportCache.invalidateUser(req.user.id);
+
       return res.json({ data: serializeReading(updated.rows[0]) });
     } catch (err) {
       if (err && err.code === '23505') {
@@ -249,6 +257,8 @@ export function createReadingsRouter({ query, getToday = () => getTodayDateStrin
       if (deleted.rowCount === 0) {
         return res.status(404).json({ error: 'Reading not found.' });
       }
+
+      if (reportCache) await reportCache.invalidateUser(req.user.id);
 
       return res.json({ message: 'Reading deleted.', id });
     } catch (err) {

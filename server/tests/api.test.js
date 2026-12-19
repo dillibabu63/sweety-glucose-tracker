@@ -24,17 +24,26 @@ function createMockDb() {
     }
 
     if (normalized.startsWith('INSERT INTO users')) {
-      const [name, email, password_hash] = params;
+      const [name, email, password_hash, role = 'patient'] = params;
       const user = {
         id: nextUserId++,
         name,
         email,
         password_hash,
+        role,
         created_at: new Date().toISOString(),
       };
       users.push(user);
       return {
-        rows: [{ id: user.id, name: user.name, email: user.email, created_at: user.created_at }],
+        rows: [
+          {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            role: user.role,
+            created_at: user.created_at,
+          },
+        ],
         rowCount: 1,
       };
     }
@@ -44,10 +53,10 @@ function createMockDb() {
       return { rows, rowCount: rows.length };
     }
 
-    if (normalized.startsWith('SELECT id, name, email, created_at FROM users WHERE id = $1')) {
+    if (normalized.startsWith('SELECT id, name, email, role, created_at FROM users WHERE id = $1')) {
       const rows = users
         .filter((u) => u.id === params[0])
-        .map(({ id, name, email, created_at }) => ({ id, name, email, created_at }));
+        .map(({ id, name, email, role, created_at }) => ({ id, name, email, role, created_at }));
       return { rows, rowCount: rows.length };
     }
 

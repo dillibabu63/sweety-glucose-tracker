@@ -3,7 +3,21 @@ CREATE TABLE IF NOT EXISTS users (
   name VARCHAR(120) NOT NULL,
   email VARCHAR(255) NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
+  role VARCHAR(16) NOT NULL DEFAULT 'patient' CHECK (role IN ('patient', 'doctor')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Ensure existing databases created before the doctor role migration stay compatible
+ALTER TABLE users
+  ADD COLUMN IF NOT EXISTS role VARCHAR(16) NOT NULL DEFAULT 'patient'
+  CHECK (role IN ('patient', 'doctor'));
+
+CREATE TABLE IF NOT EXISTS doctor_patients (
+  doctor_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  patient_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  assigned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  PRIMARY KEY (doctor_id, patient_id),
+  CHECK (doctor_id <> patient_id)
 );
 
 CREATE TABLE IF NOT EXISTS readings (

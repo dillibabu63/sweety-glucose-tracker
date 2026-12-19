@@ -13,6 +13,7 @@ function signToken(user) {
       sub: user.id,
       email: user.email,
       name: user.name,
+      role: user.role || 'patient',
     },
     env.jwtSecret,
     { expiresIn: env.jwtExpiresIn }
@@ -24,6 +25,7 @@ function serializeUser(row) {
     id: row.id,
     name: row.name,
     email: row.email,
+    role: row.role || 'patient',
     createdAt: row.created_at,
   };
 }
@@ -48,10 +50,10 @@ export function createAuthRouter({ query }) {
 
       const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
       const inserted = await query(
-        `INSERT INTO users (name, email, password_hash)
-         VALUES ($1, $2, $3)
-         RETURNING id, name, email, created_at`,
-        [data.name, data.email, passwordHash]
+        `INSERT INTO users (name, email, password_hash, role)
+         VALUES ($1, $2, $3, $4)
+         RETURNING id, name, email, role, created_at`,
+        [data.name, data.email, passwordHash, data.role]
       );
 
       const user = serializeUser(inserted.rows[0]);
@@ -71,7 +73,7 @@ export function createAuthRouter({ query }) {
       }
 
       const result = await query(
-        'SELECT id, name, email, password_hash, created_at FROM users WHERE email = $1',
+        'SELECT id, name, email, password_hash, role, created_at FROM users WHERE email = $1',
         [data.email]
       );
       if (result.rowCount === 0) {
@@ -96,7 +98,7 @@ export function createAuthRouter({ query }) {
   router.get('/me', requireAuth, async (req, res, next) => {
     try {
       const result = await query(
-        'SELECT id, name, email, created_at FROM users WHERE id = $1',
+        'SELECT id, name, email, role, created_at FROM users WHERE id = $1',
         [req.user.id]
       );
       if (result.rowCount === 0) {

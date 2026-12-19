@@ -7,6 +7,14 @@ const DEMO_USER = {
   name: 'Aarav Sharma',
   email: 'demo@sweety.app',
   password: 'Password123!',
+  role: 'patient',
+};
+
+const DEMO_DOCTOR = {
+  name: 'Dr. Priya Nair',
+  email: 'doctor@sweety.app',
+  password: 'Password123!',
+  role: 'doctor',
 };
 
 // Deterministic realistic values per slot (mg/dl)
@@ -23,14 +31,31 @@ async function seed() {
   const passwordHash = await bcrypt.hash(DEMO_USER.password, 10);
 
   const userRes = await pool.query(
-    `INSERT INTO users (name, email, password_hash)
-     VALUES ($1, $2, $3)
-     ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name
-     RETURNING id, name, email`,
-    [DEMO_USER.name, DEMO_USER.email.toLowerCase(), passwordHash]
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role
+     RETURNING id, name, email, role`,
+    [DEMO_USER.name, DEMO_USER.email.toLowerCase(), passwordHash, DEMO_USER.role]
   );
 
   const user = userRes.rows[0];
+
+  const doctorHash = await bcrypt.hash(DEMO_DOCTOR.password, 10);
+  const doctorRes = await pool.query(
+    `INSERT INTO users (name, email, password_hash, role)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO UPDATE SET name = EXCLUDED.name, role = EXCLUDED.role
+     RETURNING id, name, email, role`,
+    [DEMO_DOCTOR.name, DEMO_DOCTOR.email.toLowerCase(), doctorHash, DEMO_DOCTOR.role]
+  );
+  const doctor = doctorRes.rows[0];
+
+  await pool.query(
+    `INSERT INTO doctor_patients (doctor_id, patient_id)
+     VALUES ($1, $2)
+     ON CONFLICT (doctor_id, patient_id) DO NOTHING`,
+    [doctor.id, user.id]
+  );
   const today = getTodayDateString(env.appTimezone);
   const prevMonth = getPreviousMonthRange(today);
   const mtd = getMonthToDateRange(today);
@@ -61,7 +86,8 @@ async function seed() {
     }
   }
 
-  console.log(`Seed complete for ${user.email} (password: ${DEMO_USER.password})`);
+  console.log(`Seed complete for patient ${user.email} (password: ${DEMO_USER.password})`);
+  console.log(`Seed complete for doctor  ${doctor.email} (password: ${DEMO_DOCTOR.password})`);
   console.log(`Inserted ${inserted} new readings across ${prevMonth.start} to ${mtd.end}.`);
 }
 
